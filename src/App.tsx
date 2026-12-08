@@ -8,7 +8,6 @@ const contacts = [
   ['Accounts and ledgers', 'Sheetal Padaya', '', 'prahasaccnts@gmail.com'],
   ['Founder', 'Amit Bhanushali', '+91 9833 74 0011', 'amit@prahasgroup.in'],
 ]
-const [, , , quoteEmail] = contacts[0]
 const offices = [['Head office', 'Vidyavihar, Mumbai'], ['Branch', 'Kalamboli, Navi Mumbai'], ['Branch', 'Vapi, Gujarat']]
 const shield = 'M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Zm-4-11 3 3 5-5'
 const nav = ['Home', 'About', 'Services', 'FAQ', 'Contact']
@@ -75,7 +74,7 @@ function chatAnswer(question: string) {
   if (/\b(term life|term plan|whole life)\b/.test(text)) return 'Term life insurance covers a fixed period. Whole life insurance is designed to last for your lifetime as long as the policy remains in force. Benefits and costs vary by policy.'
   if (/\b(baggage|flight delay|trip cancellation)\b/.test(text) && !/\bclaims?\b/.test(text)) return 'Some travel policies cover baggage loss, flight delays or cancellations, but each benefit has its own limits and qualifying events. Check whether the reason for your loss is listed.'
   if (/\b(renew\w*|expir\w*)\b/.test(text)) return 'Check the expiry date on your policy and ask the insurer about renewal before cover ends. Review any changes to the premium, benefits or exclusions before renewing.'
-  if (/\b(enquir\w*|inquir\w*)\b/.test(text)) return faqs[2][1]
+  if (/\b(enquir\w*|inquir\w*)\b/.test(text)) return 'To request a quote, contact the Prahas team and share the type of insurance you need. They can guide you through the details required.'
   if (/\b(compare|comparison)\b/.test(text)) return faqs[0][1]
   if (/\b(claims?|reimburse\w*)\b/.test(text)) return categories[0]?.claim ?? 'To start a claim, notify your insurer through its official claims channel, check the reporting deadline, and ask for its document checklist. Is this a health, motor, life, travel or commercial claim?'
   if (/\b(deductible|deductibles|excess)\b/.test(text)) return 'A deductible (sometimes called an excess) is the amount you may need to pay toward a covered claim before the insurer pays its share. Check when it applies in your policy.'
@@ -124,18 +123,32 @@ export default function App() {
   const [menu, setMenu] = useState(false)
   const [service, setService] = useState('')
   const [photoFailed, setPhotoFailed] = useState(false)
-  const [draft, setDraft] = useState('')
+  const [enquiryOpen, setEnquiryOpen] = useState(false)
   const [goal, setGoal] = useState(0)
   const [match, summary, symbol] = services[goal]
-  const enquire = (name: string) => { setService(name); setDraft('') }
-  function downloadDraft() {
-    const url = URL.createObjectURL(new Blob([draft], { type: 'text/plain' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'insurance-enquiry.txt'
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+  const enquiryTypes = ['Motor Insurance', 'Health Insurance', 'Fire Insurance', 'Travel Insurance', 'Workmen Compensation Insurance', 'Other']
+  const enquiryTypeFor = (name: string) => {
+    const value = name.toLowerCase()
+    if (/health|medical/.test(value)) return 'Health Insurance'
+    if (/motor|vehicle/.test(value)) return 'Motor Insurance'
+    if (/fire/.test(value)) return 'Fire Insurance'
+    if (/travel/.test(value)) return 'Travel Insurance'
+    if (/workmen|compensation/.test(value)) return 'Workmen Compensation Insurance'
+    return name ? 'Other' : ''
   }
+  const enquire = (name: string) => {
+    setService(enquiryTypeFor(name))
+    setEnquiryOpen(true)
+    setMenu(false)
+  }
+  useEffect(() => {
+    if (!enquiryOpen) return
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setEnquiryOpen(false)
+    }
+    document.addEventListener('keydown', handleEscape)
+    return () => document.removeEventListener('keydown', handleEscape)
+  }, [enquiryOpen])
   return <div id="home">
     <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">Skip to content</a>
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-md">
@@ -166,7 +179,7 @@ export default function App() {
           </fieldset>
           <div className="rounded-2xl bg-[#edf6f6] p-5">
             <div aria-live="polite"><div key={match} className="motion-safe:animate-[arrive_.25s_ease-out_both]"><div className="flex items-center gap-3 text-[#226e6d]"><Icon path={symbol} /><h2 className="text-lg font-semibold text-[#102B46]">{match} Insurance</h2></div><p className="mt-2 text-sm leading-6 text-slate-600">{summary}</p></div></div>
-            <a href="#contact" onClick={() => enquire(match)} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#226e6d] hover:underline">Enquire about {match.toLowerCase()} cover <span aria-hidden="true">→</span></a>
+            <a href="#contact" onClick={event => { event.preventDefault(); enquire(match) }} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#226e6d] hover:underline">Enquire about {match.toLowerCase()} cover <span aria-hidden="true">→</span></a>
           </div>
         </div>
       </section>
@@ -176,7 +189,7 @@ export default function App() {
       </section>
       <section id="services" className="bg-[#f1f6f8] py-16 lg:py-24"><div className={wrap}>
         <div className="mx-auto max-w-xl text-center"><Heading label="02 / Our services" title="General insurance for what matters" description="Explore customised cover for personal and business needs. If you don’t see what you need below, ask us about other general insurance products." /></div>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{services.map(([name, text, path]) => <article key={name} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:border-[#3A9B9A] hover:shadow-lg focus-within:border-[#226e6d] motion-safe:hover:-translate-y-1"><span className="grid size-11 place-items-center rounded-xl bg-[#dceeed] text-[#226e6d]"><Icon path={path} /></span><h3 className="mt-5 text-lg font-semibold">{name} Insurance</h3><p className="mb-3 mt-2 grow text-sm leading-6 text-slate-600">{text}</p><a href="#contact" onClick={() => enquire(name)} aria-label={`Enquire about ${name} Insurance`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#226e6d] hover:underline">Enquire <span aria-hidden="true">→</span></a></article>)}</div>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{services.map(([name, text, path]) => <article key={name} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:border-[#3A9B9A] hover:shadow-lg focus-within:border-[#226e6d] motion-safe:hover:-translate-y-1"><span className="grid size-11 place-items-center rounded-xl bg-[#dceeed] text-[#226e6d]"><Icon path={path} /></span><h3 className="mt-5 text-lg font-semibold">{name} Insurance</h3><p className="mb-3 mt-2 grow text-sm leading-6 text-slate-600">{text}</p><a href="#contact" onClick={event => { event.preventDefault(); enquire(name) }} aria-label={`Enquire about ${name} Insurance`} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[#226e6d] hover:underline">Enquire <span aria-hidden="true">→</span></a></article>)}</div>
       </div></section>
       <section className={`${wrap} py-16 lg:py-24`}><Heading label="03 / Why choose us" title="Why choose Prahas Insurance?" /><div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{benefits.map(([title, text]) => <article key={title} className="rounded-2xl border border-slate-200 p-5"><span className="text-[#226e6d]"><Icon path="m5 12 4 4L19 6" /></span><h3 className="mt-3 font-semibold">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{text}</p></article>)}</div>
         <div className="mt-8 grid gap-4 md:grid-cols-2"><article className="rounded-2xl border border-slate-200 p-6"><Heading label="Our commitment" title="Support beyond the policy" description="Our relationship doesn’t end when a policy is issued. We help customers through challenging times with documentation, coordination and dedicated claims assistance." /></article><article className="rounded-2xl bg-[#edf6f6] p-6"><Heading label="Our achievement" title="100% claim approval ratio" description="Prahas Insurance reports that 100% of claims handled by its team over the last five years were approved. This track record is not a guarantee of approval for future claims." /></article></div>
@@ -187,20 +200,31 @@ export default function App() {
         <div className="grid content-start gap-3">{faqs.map(([question, answer]) => <details key={question} className="group rounded-xl border border-slate-200 bg-[#f7fafb] open:border-[#a0c7c5] open:bg-[#edf6f6]"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">{question}<span aria-hidden="true" className="text-xl text-[#226e6d] motion-safe:transition-transform group-open:rotate-45">+</span></summary><p className="px-5 pb-5 text-sm leading-6 text-slate-600">{answer}</p></details>)}</div>
       </section>
       <section id="contact" className={`${wrap} grid gap-9 py-16 md:grid-cols-2 lg:gap-16 lg:py-24`}>
-        <div><Heading label="04 / Contact" title="Talk to the right team" description="Contact us directly for quotes and policies, claims, or accounts. You can also prepare an email draft for the quotes and policies team." />
+        <div><Heading label="04 / Contact" title="Talk to the right team" description="Contact us directly for quotes and policies, claims, or accounts. Our team will be happy to guide you." />
           <div className="mt-7 grid gap-3 lg:grid-cols-2">{contacts.map(([role, name, phone, email]) => <article key={role} className="min-w-0 rounded-xl border border-slate-200 p-4"><h3 className="font-semibold">{role}</h3><p className="mt-1 text-sm text-slate-600">{name}</p>{phone && <a className="flex min-h-11 items-center text-sm text-[#226e6d] underline" href={`tel:${phone.replace(/\s/g, '')}`}>{phone}</a>}<a className="flex min-h-11 items-center text-sm text-[#226e6d] underline [overflow-wrap:anywhere]" href={`mailto:${email}`}>{email}</a></article>)}</div>
           <h3 className="mt-6 font-semibold">Our offices</h3><ul className="mt-2 space-y-2 text-sm text-slate-600">{offices.map(([role, location]) => <li key={location}><strong className="text-[#102B46]">{role}:</strong> {location}</li>)}</ul>
         </div>
-        <form id="enquiry-form" tabIndex={-1} aria-label="Insurance enquiry" className="grid min-w-0 gap-4 rounded-2xl border border-slate-200 bg-[#f7fafb] p-5 sm:p-7" onChange={() => setDraft('')} onSubmit={event => { event.preventDefault(); const data = new FormData(event.currentTarget); setDraft(`Name: ${data.get('name')}\nEmail: ${data.get('email')}\nInsurance: ${data.get('service') || 'Not specified'}\n\n${data.get('message')}`) }}>
-          {([['name', 'Full name', 'text'], ['email', 'Email address', 'email']]).map(([key, label, type]) => <label key={key} className="grid gap-2 text-sm font-semibold">{label}<input name={key} type={type} autoComplete={key} required className="min-h-11 rounded-lg border border-slate-400 bg-white px-3 font-normal" /></label>)}
-          <label className="grid gap-2 text-sm font-semibold">Insurance type<select name="service" value={service} onChange={e => setService(e.target.value)} className="min-h-11 rounded-lg border border-slate-400 bg-white px-3 font-normal"><option value="">Select an option</option>{services.map(([name]) => <option key={name}>{name}</option>)}</select></label>
-          <label className="grid gap-2 text-sm font-semibold">Your message<textarea name="message" required rows={3} className="rounded-lg border border-slate-400 bg-white p-3 font-normal" /></label>
-          <p className="text-sm text-slate-600">This form prepares a draft. It does not send or save your enquiry.</p>
-          <button className={primary}>Prepare Enquiry <span aria-hidden="true">→</span></button>
-          {draft && <div className="rounded-lg border border-[#cbdede] bg-white p-4 text-sm"><strong role="status">Draft ready. Nothing has been sent.</strong><p className="mt-2 whitespace-pre-wrap break-words">{draft}</p><div className="mt-3 flex flex-wrap gap-3"><button type="button" className={`${button} bg-[#dceeed] text-[#102B46] hover:bg-[#c8e5e3]`} onClick={downloadDraft}>Download draft</button><a className="inline-flex min-h-11 items-center underline" href={`mailto:${quoteEmail}?subject=Insurance%20enquiry&body=${encodeURIComponent(draft)}`}>Open in email app</a></div></div>}
-        </form>
+
       </section>
     </main>
+    {enquiryOpen && <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#102b46]/65 p-4" onClick={event => { if (event.target === event.currentTarget) setEnquiryOpen(false) }}>
+      <section role="dialog" aria-modal="true" aria-labelledby="enquiry-title" className="my-auto max-h-[calc(100dvh-2rem)] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#cbdede] bg-white p-5 shadow-2xl sm:p-7">
+        <div className="flex items-start justify-between gap-4">
+          <div><p className={eyebrow}>Prahas Insurance</p><h2 id="enquiry-title" className="mt-2 text-2xl font-semibold text-[#102B46]">Enquire Now</h2><p className="mt-2 text-sm leading-6 text-slate-600">Share a few details and our team can guide you with your insurance enquiry.</p></div>
+          <button type="button" aria-label="Close enquiry form" onClick={() => setEnquiryOpen(false)} className="grid size-11 shrink-0 place-items-center rounded-lg text-2xl text-slate-600 hover:bg-slate-100">×</button>
+        </div>
+        <form className="mt-6 grid gap-4" onSubmit={event => event.preventDefault()}>
+          <label className="grid gap-2 text-sm font-semibold">Full Name<input name="name" type="text" autoComplete="name" required className="min-h-11 rounded-lg border border-slate-400 bg-white px-3 font-normal" /></label>
+          <label className="grid gap-2 text-sm font-semibold">Email Address<input name="email" type="email" autoComplete="email" required className="min-h-11 rounded-lg border border-slate-400 bg-white px-3 font-normal" /></label>
+          <label className="grid gap-2 text-sm font-semibold">Phone Number<input name="phone" type="tel" autoComplete="tel" required className="min-h-11 rounded-lg border border-slate-400 bg-white px-3 font-normal" /></label>
+          <label className="grid gap-2 text-sm font-semibold">Insurance Type<select name="service" value={service} onChange={event => setService(event.target.value)} className="min-h-11 rounded-lg border border-slate-400 bg-white px-3 font-normal"><option value="">Select an option</option>{enquiryTypes.map(type => <option key={type} value={type}>{type}</option>)}</select></label>
+          <label className="grid gap-2 text-sm font-semibold">Your Message<textarea name="message" required rows={4} className="rounded-lg border border-slate-400 bg-white p-3 font-normal" placeholder="Tell us briefly what you need help with." /></label>
+          <p className="rounded-lg bg-[#edf6f6] p-3 text-sm leading-6 text-slate-700">Online enquiry submission is currently being set up. This form does not send or save your details yet. Please contact the team using the contact details on this page.</p>
+          <button type="submit" disabled className={`${primary} w-full cursor-not-allowed opacity-55`}>Submit — Coming Soon</button>
+        </form>
+      </section>
+    </div>}
+    <button type="button" onClick={() => enquire('')} className={`${primary} fixed bottom-4 left-4 z-40 rounded-full border border-[#a3dfda] shadow-lg sm:bottom-6 sm:left-6`}>Enquire Now</button>
     <InsuranceChat />
     <footer className="bg-[#102B46] text-white"><div className={`${wrap} py-10`}><div className="flex flex-wrap items-center justify-between gap-4"><span className="font-semibold">{company}</span><nav aria-label="Footer navigation" className="flex flex-wrap gap-x-6">{nav.map(item => <a key={item} className="inline-flex min-h-11 items-center text-sm hover:underline" href={`#${item.toLowerCase()}`}>{item}</a>)}</nav></div><p className="mt-5 border-t border-slate-500 pt-5 text-sm leading-6 text-slate-200">This website provides general information, not a policy offer. Coverage, exclusions and eligibility are subject to the insurer’s policy terms.</p></div></footer>
   </div>
