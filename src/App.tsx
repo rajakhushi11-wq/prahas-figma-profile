@@ -39,7 +39,7 @@ const purpose = [
 const faqs = [
   ['What should I compare before choosing a policy?', 'Look beyond the premium. Compare coverage limits, exclusions, deductibles, waiting periods and how claims are handled.'],
   ['Can I explore more than one type of insurance?', 'Yes. Use the coverage finder to explore different categories, and mention any other needs in your enquiry.'],
-  ['Does preparing an enquiry send it?', 'No. The form creates a draft in this browser. You can download it and share it separately.'],
+  ['What information should I have ready when requesting an insurance quote?', "Having the type of insurance you need and a few basic details about what you want to insure will help us get started. Depending on the insurance type, this may include details about your vehicle, property, travel plans or coverage requirements. If you're unsure, our team will guide you through the process."],
 ]
 function Icon({ path = shield }: { path?: string }) {
   return <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>
