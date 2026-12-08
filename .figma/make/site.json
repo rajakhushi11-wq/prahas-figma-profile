@@ -1,0 +1,10 @@
+{
+  "description": "Professional digital profile showcasing insurance services with functional navigation, service offerings, and contact capabilities for potential clients seeking health, motor, life, travel and commercial insurance solutions.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
